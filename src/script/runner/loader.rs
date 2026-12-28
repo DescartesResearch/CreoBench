@@ -21,14 +21,17 @@ pub struct UserScript {
 /// The module must return a table with two function-valued keys named
 /// [`SETUP_FN_NAME`] and [`USER_REQUEST_FN_NAME`].
 ///
+/// Sets the seed of `math.random` to `random_seed`.
+///
 /// # Errors
 ///
 /// Returns an error:
 ///   - if the source fails to compile,
 ///   - if it does not return a table,
 ///   - or if the expected functions are missing or have the wrong type.
-pub fn load(source: impl AsChunk) -> Result<UserScript, LoadError> {
+pub fn load(source: impl AsChunk, random_seed: u64) -> Result<UserScript, LoadError> {
     let lua = Lua::new();
+    seed_math_random(&lua, random_seed)?;
     let module: mlua::Value = lua.load(source).eval().map_err(LoadError::ModuleLoad)?;
     let module = match module {
         mlua::Value::Table(t) => t,
@@ -61,6 +64,14 @@ pub fn load(source: impl AsChunk) -> Result<UserScript, LoadError> {
         setup,
         requests,
     })
+}
+
+/// Seed the state's `math.random` generator via `math.randomseed`.
+fn seed_math_random(lua: &Lua, seed: u64) -> mlua::Result<()> {
+    let math: mlua::Table = lua.globals().get("math")?;
+    let randomseed: Function = math.get("randomseed")?;
+    // Lua integers are signed; the bits are reinterpreted, not truncated.
+    randomseed.call::<()>(seed.cast_signed())
 }
 
 /// Errors that can occur loading a Lua script.
@@ -107,18 +118,58 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = load(source).expect("valid script should load");
+        let script = load(source, 0).expect("valid script should load");
 
         // Smoke-check the functions: each is callable and returns a table.
         let _: mlua::Table = script.setup.call(()).expect("setup call");
         let _: mlua::Table = script.requests.call(()).expect("requests call");
     }
 
+    /// Loads `source` with `seed` and returns `math.random` draws made afterwards.
+    fn draws_after_load(source: &str, seed: u64) -> Vec<i64> {
+        let script = load(source, seed).expect("valid script should load");
+        let random: Function = script
+            .lua
+            .globals()
+            .get::<mlua::Table>("math")
+            .and_then(|math| math.get("random"))
+            .expect("math.random");
+        (0..8)
+            .map(|_| random.call((1, i64::MAX)).unwrap())
+            .collect()
+    }
+
+    const PLAIN_SCRIPT: &str = r#"
+        return { setup = function() return {} end, requests = function() return {} end }
+    "#;
+
+    #[test]
+    fn load_seeds_math_random() {
+        assert_eq!(
+            draws_after_load(PLAIN_SCRIPT, 1),
+            draws_after_load(PLAIN_SCRIPT, 1)
+        );
+        assert_ne!(
+            draws_after_load(PLAIN_SCRIPT, 1),
+            draws_after_load(PLAIN_SCRIPT, 2)
+        );
+    }
+
+    #[test]
+    fn script_randomseed_overrides_load_seed() {
+        let source = r#"
+            math.randomseed(99)
+            return { setup = function() return {} end, requests = function() return {} end }
+        "#;
+
+        assert_eq!(draws_after_load(source, 1), draws_after_load(source, 2));
+    }
+
     #[test]
     fn load_fails_on_non_table_return() {
         let source = r#"return "not a table""#;
 
-        let err = load(source).expect_err("non-table module should fail");
+        let err = load(source, 0).expect_err("non-table module should fail");
         assert_matches!(err, LoadError::ModuleReturn(_));
     }
 
@@ -131,7 +182,7 @@ mod tests {
             return { requests = requests }
         "#;
 
-        let err = load(source).expect_err("missing setup function should fail");
+        let err = load(source, 0).expect_err("missing setup function should fail");
         assert_matches!(err, LoadError::MissingFn(SETUP_FN_NAME));
     }
 
@@ -144,7 +195,7 @@ mod tests {
             return { setup = 42, requests = requests }
         "#;
 
-        let err = load(source).expect_err("non-function setup should fail");
+        let err = load(source, 0).expect_err("non-function setup should fail");
         assert_matches!(
             err,
             LoadError::TableValueNotFunction {
@@ -163,7 +214,7 @@ mod tests {
             return { setup = setup }
         "#;
 
-        let err = load(source).expect_err("missing requests function should fail");
+        let err = load(source, 0).expect_err("missing requests function should fail");
         assert_matches!(err, LoadError::MissingFn(USER_REQUEST_FN_NAME));
     }
 
@@ -176,7 +227,7 @@ mod tests {
             return { setup = setup, requests = "invalid" }
         "#;
 
-        let err = load(source).expect_err("non-function requests should fail");
+        let err = load(source, 0).expect_err("non-function requests should fail");
         assert_matches!(
             err,
             LoadError::TableValueNotFunction {

@@ -54,6 +54,9 @@ impl ScriptRunner {
     /// for the setup phase via [`Self::next_setup_spec`] followed by the
     /// user request cycle via [`Self::next_user_spec`].
     ///
+    /// `random_seed` seeds the script's `math.random` before any script code
+    /// runs, so the same seed yields the same random sequence.
+    ///
     /// # Errors
     ///
     /// Returns an error if:
@@ -61,8 +64,8 @@ impl ScriptRunner {
     /// - either top-level function call fails at runtime,
     /// - the `requests` function returns an empty table,
     /// - or any spec entry is malformed.
-    pub fn setup(source: impl AsChunk) -> Result<Self> {
-        let script = loader::load(source)?;
+    pub fn setup(source: impl AsChunk, random_seed: u64) -> Result<Self> {
+        let script = loader::load(source, random_seed)?;
 
         let store = Store::new();
 
@@ -301,7 +304,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        assert!(ScriptRunner::setup(source).is_ok());
+        assert!(ScriptRunner::setup(source, 0).is_ok());
     }
 
     #[test]
@@ -324,7 +327,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let err = ScriptRunner::setup(source).unwrap_err();
+        let err = ScriptRunner::setup(source, 0).unwrap_err();
         assert_matches!(
             err,
             Error::TopLevelFunctionCall {
@@ -346,7 +349,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let err = ScriptRunner::setup(source).unwrap_err();
+        let err = ScriptRunner::setup(source, 0).unwrap_err();
         assert_matches!(
             err,
             Error::TopLevelFunctionCall {
@@ -368,7 +371,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let err = ScriptRunner::setup(source).unwrap_err();
+        let err = ScriptRunner::setup(source, 0).unwrap_err();
         assert_matches!(err, Error::EmptyUserSpecs);
     }
 
@@ -392,7 +395,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert!(runner.setup_specs.is_empty());
         assert!(runner.next_setup_spec().unwrap().is_none());
@@ -418,7 +421,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert!(runner.setup_specs.is_empty());
         assert!(runner.next_setup_spec().unwrap().is_none());
@@ -460,7 +463,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert_eq!(runner.setup_specs.len(), 1);
         let (_, setup_spec) = runner.next_setup_spec().unwrap().unwrap();
@@ -528,7 +531,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         for expected_spec in [
             (
@@ -604,7 +607,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert_eq!(runner.setup_specs.len(), 0);
         assert!(runner.next_setup_spec().unwrap().is_none());
@@ -698,7 +701,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         for expected_spec in [
             (
@@ -858,7 +861,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         let (_, spec) = runner.next_setup_spec().unwrap().unwrap();
         let RequestSpec::Http(http_spec) = spec;
@@ -946,7 +949,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         let err = runner.next_setup_spec().unwrap_err();
 
@@ -983,7 +986,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let runner = ScriptRunner::setup(source).unwrap();
+        let runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert_eq!(runner.store.get("myInt").unwrap().as_usize().unwrap(), 3);
         assert!(runner.store.get("unset").is_none());
@@ -1035,7 +1038,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert_eq!(runner.store.get("myInt").unwrap().as_usize().unwrap(), 3);
         assert!(runner.store.get("unset").is_none());
@@ -1076,7 +1079,7 @@ mod tests {
             end
             return { setup = setup, requests = requests }
         "#;
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
         let (_, _, spec) = runner.next_user_spec().unwrap();
 
         let RequestSpec::Http(http_spec) = spec;
@@ -1116,7 +1119,7 @@ mod tests {
             end
             return { setup = setup, requests = requests }
         "#;
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
         let (_, _, spec) = runner.next_user_spec().unwrap();
 
         let RequestSpec::Http(http_spec) = spec;
@@ -1154,7 +1157,7 @@ mod tests {
             end
             return { setup = setup, requests = requests }
         "#;
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
         let (_, _, spec) = runner.next_user_spec().unwrap();
 
         let RequestSpec::Http(http_spec) = spec;
@@ -1224,7 +1227,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
 
         assert_eq!(runner.setup_specs.len(), 1);
         let (_, setup_spec) = runner.next_setup_spec().unwrap().unwrap();
@@ -1318,7 +1321,7 @@ mod tests {
 
     #[test]
     fn revert_handle_drop_commits_cursor_advance() {
-        let mut runner = ScriptRunner::setup(TWO_GET_SPECS_SCRIPT).unwrap();
+        let mut runner = ScriptRunner::setup(TWO_GET_SPECS_SCRIPT, 0).unwrap();
 
         let (_handle, _, spec) = runner.next_user_spec().unwrap();
         let RequestSpec::Http(http_spec) = spec;
@@ -1331,7 +1334,7 @@ mod tests {
 
     #[test]
     fn revert_handle_revert_rolls_back_to_pre_call_position() {
-        let mut runner = ScriptRunner::setup(TWO_GET_SPECS_SCRIPT).unwrap();
+        let mut runner = ScriptRunner::setup(TWO_GET_SPECS_SCRIPT, 0).unwrap();
 
         let (handle, _, spec) = runner.next_user_spec().unwrap();
         let RequestSpec::Http(http_spec) = spec;
@@ -1346,7 +1349,7 @@ mod tests {
 
     #[test]
     fn revert_handle_preserves_last_index_at_wraparound() {
-        let mut runner = ScriptRunner::setup(TWO_GET_SPECS_SCRIPT).unwrap();
+        let mut runner = ScriptRunner::setup(TWO_GET_SPECS_SCRIPT, 0).unwrap();
 
         let (_, _, spec) = runner.next_user_spec().unwrap();
         let RequestSpec::Http(http_spec) = spec;
@@ -1368,7 +1371,7 @@ mod tests {
 
     #[test]
     fn revert_handle_restores_pre_jump_cursor_on_dynamic_dispatch() {
-        let mut runner = ScriptRunner::setup(JUMP_TO_NAMED_TARGET_SCRIPT).unwrap();
+        let mut runner = ScriptRunner::setup(JUMP_TO_NAMED_TARGET_SCRIPT, 0).unwrap();
 
         let (handle, _, spec) = runner.next_user_spec().unwrap();
         let RequestSpec::Http(http_spec) = spec;

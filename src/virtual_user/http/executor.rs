@@ -160,7 +160,7 @@ mod tests {
     }
 
     fn runner_and_spec(source: &str) -> (ScriptRunner, HTTPStaticRequestSpec) {
-        let mut runner = ScriptRunner::setup(source).unwrap();
+        let mut runner = ScriptRunner::setup(source, 0).unwrap();
         let (_, _, spec) = runner.next_user_spec().unwrap();
         let RequestSpec::Http(http_spec) = spec;
         (runner, http_spec)

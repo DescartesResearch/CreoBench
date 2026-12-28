@@ -5,12 +5,14 @@
 
 use super::VirtualUser;
 use super::VirtualUserId;
+use super::derive_script_seed;
 use super::user;
 use super::user::Loop;
 use super::user::UserError;
 use crate::http;
 use crate::http::{HttpClient, ReqwestHttpClient};
 use crate::math::rng::RangeRNG;
+use crate::transaction::LoadGeneratorId;
 use crate::wire::ServiceRegistry;
 use parking_lot::Mutex;
 use rand::SeedableRng;
@@ -69,7 +71,8 @@ impl Pool<ReqwestHttpClient, rand::rngs::StdRng> {
     /// * `service_registry` - The service registry for resolving service URLs
     /// * `virtual_user_count` - The number of virtual users to create
     /// * `timeout` - The timeout in ms
-    /// * `seed` - The random number generator seed
+    /// * `seed` - The run seed; seeds the pool's RNG and each user's Lua `math.random`
+    /// * `load_generator_id` - The ID of this load generator, mixed into each user's Lua seed
     ///
     /// # Returns
     ///
@@ -88,6 +91,7 @@ impl Pool<ReqwestHttpClient, rand::rngs::StdRng> {
         virtual_user_count: u32,
         timeout: u64,
         seed: u64,
+        load_generator_id: LoadGeneratorId,
     ) -> Result<Self, Error> {
         Self::with_client_and_rng(
             script_source,
@@ -95,6 +99,8 @@ impl Pool<ReqwestHttpClient, rand::rngs::StdRng> {
             virtual_user_count,
             ReqwestHttpClient::with_timeout(timeout)?,
             rand::rngs::StdRng::seed_from_u64(seed),
+            seed,
+            load_generator_id,
         )
         .await
     }
@@ -107,15 +113,24 @@ impl<T: HttpClient + Clone + 'static, R: RangeRNG + Send + Sync + 'static> Pool<
         virtual_user_count: u32,
         http_client: T,
         rng: R,
+        run_seed: u64,
+        load_generator_id: LoadGeneratorId,
     ) -> Result<Self, Error> {
         let setup_tasks = (0..virtual_user_count).map(VirtualUserId::new).map(|id| {
             let script_source = Arc::clone(&script_source);
             let service_registry = service_registry.clone();
             let http_client = http_client.clone();
+            let random_seed = derive_script_seed(run_seed, load_generator_id, id);
 
             tokio::spawn(async move {
-                let user = VirtualUser::new(id, script_source, http_client, service_registry)
-                    .map_err(|source| Error::VirtualUserSetup { id, source })?;
+                let user = VirtualUser::new(
+                    id,
+                    script_source,
+                    http_client,
+                    service_registry,
+                    random_seed,
+                )
+                .map_err(|source| Error::VirtualUserSetup { id, source })?;
 
                 user.setup()
                     .await

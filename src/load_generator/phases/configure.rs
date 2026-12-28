@@ -80,7 +80,16 @@ where
             }
         };
 
-        let pool = match Pool::new(script, registry, virtual_user_count, timeout_ms, seed).await {
+        let pool = match Pool::new(
+            script,
+            registry,
+            virtual_user_count,
+            timeout_ms,
+            seed,
+            load_generator_id,
+        )
+        .await
+        {
             Ok(pool) => pool,
             Err(source) => {
                 let reason = source.to_string();
