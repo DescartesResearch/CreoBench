@@ -53,13 +53,17 @@ impl<S: UserState, T: HttpClient> VirtualUser<S, T> {
 
 impl<T: HttpClient> VirtualUser<Setup, T> {
     /// Creates a new virtual user with the given components.
+    ///
+    /// `random_seed` seeds the script's `math.random` generator.
     pub fn new(
         id: VirtualUserId,
         script_source: Arc<str>,
         http_client: T,
         service_registry: ServiceRegistry,
+        random_seed: u64,
     ) -> Result<Self, UserError> {
-        let runner = ScriptRunner::setup(script_source.as_ref()).map_err(UserError::RunnerSetup)?;
+        let runner = ScriptRunner::setup(script_source.as_ref(), random_seed)
+            .map_err(UserError::RunnerSetup)?;
         let executor = HttpExecutor::new(http_client);
         let inner = Box::new(Inner {
             id,
@@ -235,7 +239,7 @@ mod tests {
         let registry = RegistryBuilder::default().build();
 
         let user =
-            VirtualUser::new(VirtualUserId::new(1), script, client.clone(), registry).unwrap();
+            VirtualUser::new(VirtualUserId::new(1), script, client.clone(), registry, 0).unwrap();
 
         let _user = user.setup().await.unwrap();
 
@@ -260,7 +264,7 @@ mod tests {
         let registry = RegistryBuilder::default().build();
 
         let user =
-            VirtualUser::new(VirtualUserId::new(1), script, client.clone(), registry).unwrap();
+            VirtualUser::new(VirtualUserId::new(1), script, client.clone(), registry, 0).unwrap();
 
         let _user = user.setup().await.unwrap();
 
@@ -281,7 +285,7 @@ mod tests {
         let client = MockClientBuilder::default().build();
         let registry = RegistryBuilder::default().build();
 
-        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry).unwrap();
+        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry, 0).unwrap();
 
         let err = user.setup().await.unwrap_err();
 
@@ -299,7 +303,7 @@ mod tests {
             .with_service(DEFAULT_TEST_SERVICE, "not a valid url")
             .build();
 
-        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry).unwrap();
+        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry, 0).unwrap();
 
         let err = user.setup().await.unwrap_err();
 
@@ -313,6 +317,7 @@ mod tests {
             "not valid lua {{{".into(),
             MockClientBuilder::new().build(),
             RegistryBuilder::default().build(),
+            0,
         )
         .unwrap_err();
 
@@ -333,7 +338,7 @@ mod tests {
         let registry = RegistryBuilder::default().build();
 
         let user =
-            VirtualUser::new(VirtualUserId::new(1), script, client.clone(), registry).unwrap();
+            VirtualUser::new(VirtualUserId::new(1), script, client.clone(), registry, 0).unwrap();
 
         let _user = user.setup().await.unwrap();
 
@@ -353,7 +358,7 @@ mod tests {
         let client = MockClientBuilder::default().with_status(418).build();
         let registry = RegistryBuilder::default().build();
 
-        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry).unwrap();
+        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry, 0).unwrap();
 
         let err = user.setup().await.unwrap_err();
 
@@ -369,7 +374,7 @@ mod tests {
         let client = MockClientBuilder::default().with_status(503).build();
         let registry = RegistryBuilder::default().build();
 
-        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry).unwrap();
+        let user = VirtualUser::new(VirtualUserId::new(1), script, client, registry, 0).unwrap();
 
         let err = user.setup().await.unwrap_err();
 

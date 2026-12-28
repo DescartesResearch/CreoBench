@@ -3,6 +3,7 @@ use std::sync::Arc;
 use rand::SeedableRng;
 use rand::rngs::StdRng;
 
+use crate::transaction::LoadGeneratorId;
 use crate::virtual_user::{Error, Pool};
 use crate::wire::ServiceRegistry;
 
@@ -50,6 +51,8 @@ impl PoolBuilder {
             self.size,
             client,
             StdRng::seed_from_u64(self.seed),
+            self.seed,
+            LoadGeneratorId::new(0),
         )
         .await
     }

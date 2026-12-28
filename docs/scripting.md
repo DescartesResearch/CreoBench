@@ -23,6 +23,7 @@ overview of how virtual users fit into a load test.
   - [HTTP Methods](#http-methods)
 - [The Jump Protocol](#the-jump-protocol)
 - [The Store](#the-store)
+- [Random Numbers](#random-numbers)
 - [Extract Functions](#extract-functions)
 - [Response API](#response-api)
 - [Cookie Handling](#cookie-handling)
@@ -291,6 +292,16 @@ end
 
 return { setup = setup, requests = requests }
 ```
+
+---
+
+## Random Numbers
+
+Each VU runs its script in its own Lua state, and `math.random` in that state
+is seeded per VU before any script code runs. Since the seed is derived from 
+the run seed (`--seed`), the load generator ID, and the VU ID, every VU, on 
+every load generator, draws a different random sequence. To reproduce a run, 
+pass its seed with `--seed`. 
 
 ---
 

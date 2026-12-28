@@ -147,7 +147,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -168,7 +168,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs = call_top_level_func(&script.lua, &script.requests, store)
@@ -201,7 +201,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -254,7 +254,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -309,7 +309,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -346,7 +346,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -384,7 +384,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let _ = call_top_level_func(&script.lua, &script.setup, store.clone())
@@ -434,7 +434,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let _ = call_top_level_func(&script.lua, &script.requests, store.clone())
@@ -491,7 +491,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -549,7 +549,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let specs =
@@ -587,7 +587,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err =
@@ -610,7 +610,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.requests, store)
@@ -631,7 +631,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.setup, store)
@@ -651,7 +651,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.requests, store)
@@ -673,7 +673,7 @@ mod tests {
             return { setup = setup , requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.setup, store)
@@ -695,7 +695,7 @@ mod tests {
             return { setup = setup , requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.requests, store)
@@ -723,7 +723,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.setup, store)
@@ -751,7 +751,7 @@ mod tests {
             return { setup = setup, requests = requests }
         "#;
 
-        let script = loader::load(source).expect("script should load");
+        let script = loader::load(source, 0).expect("script should load");
         let store = Store::new();
 
         let err = call_top_level_func(&script.lua, &script.requests, store)
