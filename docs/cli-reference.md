@@ -22,18 +22,21 @@ and produces the final output.
 creo-orch [OPTIONS] --generator <ADDRESS>...
 ```
 
-| Name                   | Short | Type   | Required | Default | Description                                                                                                                        |
-| ---------------------- | ----- | ------ | -------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `--generator`          | `-g`  | string | Yes      | —       | Address of a load generator instance. Repeat to add multiple instances. See [Generator Address Format](#generator-address-format). |
-| `--profile`            | `-p`  | path   | No       | —       | Path to the [load profile](load-profiles.md) CSV file.                                                                             |
-| `--script`             | `-l`  | path   | No       | —       | Path to the Lua [script](scripting.md) executed by each virtual user.                                                              |
-| `--registry`           | `-r`  | path   | No       | —       | Path to the [service registry](service-registry.md) YAML file.                                                                     |
-| `--warmup`             | `-w`  | path   | No       | —       | Path to the [warmup](warmup.md) YAML file. If not provided, the orchestrator looks for `warmup.yaml` in the current directory.     |
-| `--output`             | `-o`  | path   | No       | —       | Directory where output files are written.                                                                                          |
-| `--virtual-user-count` | `-u`  | u32    | No       | —       | Number of virtual users per load generator instance. Must be at least 1.                                                           |
-| `--timeout`            | `-t`  | u64    | No       | —       | HTTP request timeout in milliseconds. Requests without a response in time count as timeouts. Without it, requests never time out.  |
-| `--seed`               | `-s`  | u64    | No       | —       | Seed for the random number generator.                                                                                              |
-| `--overwrite-outputs`  | —     | flag   | No       | off     | Overwrite existing output files instead of aborting when the output directory is not empty.                                        |
+| Name                   | Short | Type   | Required | Default         | Description                                                                                                                        |
+| ---------------------- | ----- | ------ | -------- | --------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `--generator`          | `-g`  | string | Yes      | —               | Address of a load generator instance. Repeat to add multiple instances. See [Generator Address Format](#generator-address-format). |
+| `--profile`            | `-p`  | path   | No       | `profile.csv`   | Path to the [load profile](load-profiles.md) CSV file.                                                                             |
+| `--script`             | `-l`  | path   | No       | `script.lua`    | Path to the Lua [script](scripting.md) executed by each virtual user.                                                              |
+| `--registry`           | `-r`  | path   | No       | `registry.yaml` | Path to the [service registry](service-registry.md) YAML file.                                                                     |
+| `--warmup`             | `-w`  | path   | No       | `warmup.yaml`   | Path to the [warmup](warmup.md) YAML file.                                                                                         |
+| `--output`             | `-o`  | path   | No       | `./results`     | Directory where output files are written.                                                                                          |
+| `--virtual-user-count` | `-u`  | u32    | No       | `100`           | Number of virtual users per load generator instance. Must be at least 1.                                                           |
+| `--timeout`            | `-t`  | u64    | No       | —               | HTTP request timeout in milliseconds. Requests without a response in time count as timeouts. Without it, requests never time out.  |
+| `--seed`               | `-s`  | u64    | No       | `5`             | Seed for the random number generator.                                                                                              |
+| `--overwrite-outputs`  | —     | flag   | No       | off             | Overwrite existing output files instead of aborting when the output directory is not empty.                                        |
+
+Relative paths, including the default ones, are resolved against the current
+working directory.
 
 ---
 
