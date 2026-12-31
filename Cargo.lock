@@ -376,7 +376,7 @@ dependencies = [
  "futures-util",
  "mlua",
  "mockito",
- "parking_lot 0.12.5",
+ "parking_lot 0.13.0",
  "proptest",
  "rand 0.10.5",
  "reqwest",
